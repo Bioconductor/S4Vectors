@@ -57,6 +57,26 @@ test_Factor_droplevels <- function()
     checkTrue(is.raw(F1pruned@index))
 }
 
+test_Factor_droplevels_raw_index <- function()
+{
+    old_opts <- options(warn=2)
+    on.exit(options(old_opts))
+
+    F <- Factor(c(a=4L, b=1L, c=4L), levels=1:6)
+    checkTrue(is.raw(F@index))
+    pruned <- droplevels(F)
+    checkTrue(validObject(pruned))
+    checkIdentical(c(1L, 4L), levels(pruned))
+    checkIdentical(unfactor(F), unfactor(pruned))
+    checkTrue(is.raw(pruned@index))
+
+    empty <- droplevels(Factor(levels=1:6))
+    checkTrue(validObject(empty))
+    checkIdentical(integer(), levels(empty))
+    checkTrue(is.raw(empty@index))
+    checkException(Factor(levels=1:6, index=NA_integer_), silent=TRUE)
+}
+
 test_Factor_coercion <- function()
 {
     f0 <- factor()
