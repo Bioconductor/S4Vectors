@@ -271,20 +271,15 @@ setMethod("summary", "FilterRules",
 
 setClass("FilterClosure", contains = "function")
 
-if (FALSE) {
-## R 4.7 may prune S4 class "standardGeneric", and these are unused
-setClass("GenericFilterClosure", contains = "FilterClosure")
-
-setClass("StandardGenericFilterClosure",
-         contains = c("GenericFilterClosure", "standardGeneric"))
-
-setAs("standardGeneric", "FilterClosure", function(from) {
-          new("StandardGenericFilterClosure", from)
-      })
-}
+setClass("GenericFilterClosure",
+         contains = c("genericFunction", "FilterClosure"))
 
 setAs("function", "FilterClosure", function(from) {
           new("FilterClosure", from)
+      })
+
+setAs("genericFunction", "FilterClosure", function(from) {
+          `as<-`(new("GenericFilterClosure"), "genericFunction", from)
       })
 
 setGeneric("params", function(x, ...) standardGeneric("params"))
