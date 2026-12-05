@@ -92,6 +92,13 @@
     \item Subsetting by row names does not use partial matching.
   }
 
+  \code{rev(x)} reverses the rows of a \code{DataFrame} and leaves
+  the columns in their original order. For example, \code{rev(x)}
+  is equivalent to \code{x[rev(seq_len(nrow(x))), , drop=FALSE]}.
+  To reverse columns instead, use
+  \code{x[, rev(seq_len(ncol(x))), drop=FALSE]}. This differs from
+  \code{rev()} on a base \code{data.frame}, which reverses columns.
+
   As \code{DataFrame} derives from \code{\linkS4class{Vector}}, it is
   possible to set an \code{annotation} string. Also, another
   \code{DataFrame} can hold metadata on the columns.
