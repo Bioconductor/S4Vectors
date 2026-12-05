@@ -43,3 +43,18 @@ test_DataFrame_comparison <- function() {
     checkIdentical(DF==DF, !logical(nrow(DF)))
     checkIdentical(DF<=DF, !logical(nrow(DF)))
 }
+
+test_DataFrame_find_and_count_matches <- function()
+{
+    x <- DataFrame(a=c("B", "X", "A", "A"), b=c(2L, 4L, 1L, 9L))
+    table <- DataFrame(a=c("A", "B", "A", "C"), b=c(1L, 2L, 1L, 3L))
+    hits <- findMatches(x, table)
+    checkIdentical(nLnode(hits), 4L)
+    checkIdentical(nRnode(hits), 4L)
+    checkIdentical(queryHits(hits), c(1L, 3L, 3L))
+    checkIdentical(subjectHits(hits), c(2L, 1L, 3L))
+    checkIdentical(countMatches(x, table), c(1L, 0L, 2L, 0L))
+    checkIdentical(countMatches(x, table[1:2, ]), c(1L, 0L, 1L, 0L))
+    checkIdentical(countMatches(x, table[integer(), ]), integer(4L))
+    checkIdentical(countQueryHits(findMatches(table)), c(2L, 1L, 2L, 1L))
+}
