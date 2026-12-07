@@ -350,6 +350,10 @@ setGeneric("countMatches", signature=c("x", "table"),
 ###    4         2           6
 ### and the cost of ordering them would probably defeat the purpose of the
 ### "put the smallest object on the right" optimization trick.
+# DataFrame match methods operate on rows; other methods use vector elements.
+.matchingLength <- function(x)
+    if (is(x, "DataFrame")) nrow(x) else length(x)
+
 .findAllMatchesInSmallTable <- function(x, table, ..., transpose=FALSE)
 {
     x2 <- match(x, table, ...)
@@ -362,10 +366,12 @@ setGeneric("countMatches", signature=c("x", "table"),
     } else {
         table_hits <- unlist(hits_per_x, use.names=FALSE)
     }
+    x_len <- .matchingLength(x)
+    table_len <- .matchingLength(table)
     if (transpose) {
-        Hits(table_hits, x_hits, length(table), length(x), sort.by.query=TRUE)
+        Hits(table_hits, x_hits, table_len, x_len, sort.by.query=TRUE)
     } else {
-        Hits(x_hits, table_hits, length(x), length(table), sort.by.query=TRUE)
+        Hits(x_hits, table_hits, x_len, table_len, sort.by.query=TRUE)
     }
 }
 
@@ -401,8 +407,8 @@ setMethod("findMatches", c("ANY", "missing"),
 ### selfmatch().
 .countMatches.default <- function(x, table, ...)
 {
-    x_len <- length(x)
-    table_len <- length(table)
+    x_len <- .matchingLength(x)
+    table_len <- .matchingLength(table)
     if (x_len <= table_len) {
         table2 <- match(table, x, ...)  # can contain NAs
         nbins <- x_len
