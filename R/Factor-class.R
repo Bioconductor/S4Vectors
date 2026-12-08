@@ -238,9 +238,7 @@ setMethod("nlevels", "Factor", function(x) NROW(x@levels))
 {
     x_nlevels <- nlevels(x)
     lvl_ranks <- seq_len(x_nlevels)
-    x_index <- .set_index_storage_mode(x@index, lvl_ranks)
-    if (is.raw(x_index))
-        lvl_ranks <- as.raw(lvl_ranks)
+    x_index <- as.integer(x@index)
     keep_ix <- which(lvl_ranks %in% x_index)
     new_levels <- x@levels[keep_ix]
     new_index <- match(x_index, keep_ix)
