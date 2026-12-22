@@ -1,3 +1,15 @@
+CHANGES IN VERSION 0.53.1
+-------------------------
+
+BUG FIXES
+
+    o Fix as(<data.frame>, "DFrame")/DataFrame() silently dropping
+      explicit, integer-valued row names whenever they no longer match
+      R's automatic row names (e.g. after reordering a data.frame whose
+      row names are plain integers). See
+      https://github.com/Bioconductor/SummarizedExperiment/issues/67
+
+
 CHANGES IN VERSION 0.52.0
 -------------------------
 
