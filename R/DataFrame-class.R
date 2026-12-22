@@ -859,9 +859,35 @@ setMethod("as.matrix", "DataFrame", function(x) {
 setAs("data.frame", "DFrame",
       function(from) {
         rn <- attributes(from)[["row.names"]]
-        if (is.integer(rn))
-          rn <- NULL
         nr <- nrow(from)
+        ## 'is.integer(rn)' used to be the test here, to decide whether
+        ## 'rn' holds R's automatic/default row names (in which case they
+        ## get dropped instead of becoming the DFrame's rownames). That
+        ## also matched an explicit, user-supplied integer 'row.names'
+        ## (e.g. row.names=1:3) that happens to still be in its original
+        ## 1:nr order after a later reordering/subsetting -- the case
+        ## that actually matters, e.g. row.names=c(2,3,1) after a
+        ## data.frame has been reordered, is unaffected by either test.
+        ## 'identical(rn, seq_len(nr))' isn't fully "is this automatic"
+        ## either (row.names=1:nr given explicitly also matches), but
+        ## that's harmless: when 'rn' is exactly 1:nr in that order,
+        ## dropping it to NULL (R's own automatic row names) produces
+        ## the same rownames() result ("1", "2", ..., as.character(nr))
+        ## as keeping it would. What must be preserved is any 'rn' that
+        ## is NOT exactly 1:nr in order -- most importantly a permutation
+        ## of it, which is exactly what happens when a data.frame with
+        ## default integer row names is reordered/subsetted in a way
+        ## that doesn't come out sorted. See
+        ## https://github.com/Bioconductor/SummarizedExperiment/issues/67
+        if (is.null(rn) || .row_names_info(from, type=1L) < 0L ||
+            identical(rn, seq_len(nr))) {
+          rn <- NULL
+        } else {
+          ## The 'rownames' slot requires character_OR_NULL, but 'rn' here
+          ## is the raw row.names attribute, which can be stored as plain
+          ## integer (e.g. row.names=1:3) rather than character.
+          rn <- as.character(rn)
+        }
 ### FIXME: this should be:
         ## from <- as.list(from)
 ### But unclass() causes deep copy

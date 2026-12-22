@@ -137,6 +137,29 @@ test_DataFrame_coerce <- function() {
   checkIdentical(DF[[1]], score)
 }
 
+test_DataFrame_coerce_from_data.frame_row.names <- function() {
+  ## Automatic row names are dropped, as before.
+  df0 <- data.frame(x=1:3)
+  checkIdentical(rownames(DataFrame(df0)), NULL)
+
+  ## Explicit, integer-valued row names that are reordered (so they are
+  ## no longer indistinguishable from automatic row names) must survive
+  ## the data.frame -> DFrame coercion instead of being silently dropped.
+  ## See https://github.com/Bioconductor/SummarizedExperiment/issues/67
+  df1 <- data.frame(Treatment=c("X", "X", "Y"), row.names=1:3)
+  df1 <- df1[c(2, 3, 1), , drop=FALSE]
+  checkIdentical(rownames(DataFrame(df1)), c("2", "3", "1"))
+
+  ## Explicit row names that happen to still be in their original 1:nrow
+  ## order (e.g. produced by subsetting a data.frame with automatic row
+  ## names) are harmless to drop, since the resulting automatic row names
+  ## print identically via rownames().
+  data(swiss)
+  swiss2 <- swiss
+  rownames(swiss2) <- NULL
+  checkIdentical(rownames(DataFrame(swiss2[1:3, ])), NULL)
+}
+
 test_DataFrame_subset <- function() {
   data(swiss)
   sw <- DataFrame(swiss)
