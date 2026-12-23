@@ -41,7 +41,7 @@
   The \code{setequal} method for \link{Vector} objects checks for \emph{set
   equality} between \code{x} and \code{y}.
 
-  They're defined as follow:
+  They're defined as follows:
   \preformatted{    setMethod("union", c("Vector", "Vector"),
         function(x, y) unique(c(x, y))
     )

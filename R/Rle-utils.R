@@ -3,7 +3,7 @@
 ### -------------------------------------------------------------------------
 ###
 
- 
+
 ### - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ### Group generic methods
 ###
@@ -66,6 +66,8 @@ setMethod("Ops", signature(e1 = "Rle", e2 = "vector"),
 setMethod("Ops", signature(e1 = "vector", e2 = "Rle"),
           function(e1, e2) callGeneric(Rle(e1), e2))
 
+setMethod("!", "Rle", function(x) new_Rle(!runValue(x), runLength(x)))
+
 setMethod("Math", "Rle",
           function(x)
               switch(.Generic,
@@ -109,7 +111,7 @@ setMethod("Summary", "Rle",
         switch(.Generic,
         all =, any =, min =, max =, range =
             callGeneric(runValue(x), ..., na.rm=na.rm),
-        sum = 
+        sum =
             withCallingHandlers({
                 sum(runValue(x) * runLength(x), ..., na.rm=na.rm)
             }, warning=function(warn) {
@@ -124,20 +126,20 @@ setMethod("Summary", "Rle",
                 } else {
                     warn
                 }
-            }), 
+            }),
         prod = prod(runValue(x) ^ runLength(x), ..., na.rm=na.rm))
     }
-) 
+)
 
 setMethod("Complex", "Rle",
           function(z)
               new_Rle(callGeneric(runValue(z)), runLength(z)))
 
 ### S3/S4 combo for summary.Rle
-summary.Rle <- function(object, ..., digits) 
+summary.Rle <- function(object, ..., digits)
 {
     value <-
-        if (is.logical(runValue(object))) 
+        if (is.logical(runValue(object)))
             c(ValueMode = "logical", {
                 tb <- table(object, exclude = NULL)
                 if (!is.null(n <- dimnames(tb)[[1L]]) && any(iN <- is.na(n)))
@@ -149,11 +151,11 @@ summary.Rle <- function(object, ..., digits)
             object <- object[!nas]
             qq <- quantile(object)
             qq <- c(qq[1L:3L], mean(object), qq[4L:5L])
-            if (!missing(digits)) 
+            if (!missing(digits))
                 qq <- signif(qq, digits)
             names(qq) <-
                 c("Min.", "1st Qu.", "Median", "Mean", "3rd Qu.", "Max.")
-            if (any(nas)) 
+            if (any(nas))
                 c(qq, `NA's` = sum(nas))
             else
                 qq
@@ -167,11 +169,10 @@ summary.Rle <- function(object, ..., digits)
 }
 setMethod("summary", "Rle", summary.Rle)
 
-### - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-### Other logical data methods
-###
 
-setMethod("!", "Rle", function(x) new_Rle(!runValue(x), runLength(x)))
+### - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+### which() and which.max()
+###
 
 setMethod("which", "Rle",
           function(x, arr.ind = FALSE) {
@@ -196,7 +197,7 @@ diff.Rle <- function(x, ...) diff(x, ...)
 .diff.Rle <- function(x, lag = 1, differences = 1)
 {
     if (!isSingleNumber(lag) || lag < 1L ||
-        !isSingleNumber(differences) || differences < 1L) 
+        !isSingleNumber(differences) || differences < 1L)
         stop("'lag' and 'differences' must be integers >= 1")
     lag <- as.integer(lag)
     differences <- as.integer(differences)
@@ -350,7 +351,7 @@ median.Rle <- function(x, na.rm = FALSE, ...)
         ans <- decodeRle(ans)
     ans
 }
-setMethod("median", "Rle", 
+setMethod("median", "Rle",
     function(x, na.rm = FALSE)
 {
     if (!isTRUEorFALSE(na.rm))
@@ -365,7 +366,7 @@ setMethod("median", "Rle",
 })
 
 ### FIXME: Remove this in R 3.5
-quantile.Rle <- 
+quantile.Rle <-
     function(x, probs = seq(0, 1, 0.25), na.rm = FALSE, names = TRUE,
              type = 7, ...)
 {
@@ -395,120 +396,6 @@ setMethod("IQR", "Rle",
           function(x, na.rm = FALSE)
               diff(quantile(x, c(0.25, 0.75), na.rm = na.rm, names = FALSE)))
 
-### FIXME: Remove this in R 3.5
-setMethod("smoothEnds", "Rle", function(y, k = 3)
-          {
-              oldOption <- getOption("dropRle")
-              options("dropRle" = TRUE)
-              on.exit(options("dropRle" = oldOption))
-              callNextMethod(y = y, k = k)
-          })
-
-setGeneric("runmean", signature="x",
-           function(x, k, endrule = c("drop", "constant"), ...)
-               standardGeneric("runmean"))
-
-setMethod("runmean", "Rle",
-          function(x, k, endrule = c("drop", "constant"), na.rm = FALSE)
-          {
-              sums <- runsum(x, k, endrule, na.rm)
-              if (na.rm) {
-                  d <- Rle(rep(1L, length(x)))
-                  d[is.na(x)] <- 0L 
-                  sums / runsum(d, k, endrule, na.rm)
-              } else {
-                  sums / k
-              }
-          })
-
-setMethod("runmed", "Rle",
-          function(x, k, endrule = c("median", "keep", "drop", "constant"),
-                   algorithm = NULL, print.level = 0)
-          {
-              if (!all(is.finite(as.vector(x))))
-                  stop("NA/NaN/Inf not supported in runmed,Rle-method")
-              endrule <- match.arg(endrule)
-              n <- length(x)
-              k <- normargRunK(k = k, n = n, endrule = endrule)
-              i <- (k + 1L) %/% 2L
-              ans <- runq(x, k = k, i = i)
-              if (endrule == "constant") {
-                  runLength(ans)[1L] <- runLength(ans)[1L] + (i - 1L)
-                  runLength(ans)[nrun(ans)] <-
-                    runLength(ans)[nrun(ans)] + (i - 1L)
-              } else if (endrule != "drop") {
-                  ans <- c(head(x, i - 1L), ans, tail(x, i - 1L))
-                  if (endrule == "median") {
-                      ans <- smoothEnds(ans, k = k)
-                  }
-              }
-              ans
-          })
-
-setGeneric("runsum", signature="x",
-           function(x, k, endrule = c("drop", "constant"), ...)
-               standardGeneric("runsum"))
-
-setMethod("runsum", "Rle",
-          function(x, k, endrule = c("drop", "constant"), na.rm = FALSE)
-          {
-              endrule <- match.arg(endrule)
-              n <- length(x)
-              k <- normargRunK(k = k, n = n, endrule = endrule)
-              ans <- .Call2("Rle_runsum", x, as.integer(k), as.logical(na.rm), 
-                            PACKAGE="S4Vectors")
-              if (endrule == "constant") {
-                  j <- (k + 1L) %/% 2L
-                  runLength(ans)[1L] <- runLength(ans)[1L] + (j - 1L)
-                  runLength(ans)[nrun(ans)] <-
-                    runLength(ans)[nrun(ans)] + (j - 1L)
-              }
-              ans
-          })
-
-setGeneric("runwtsum", signature="x",
-           function(x, k, wt, endrule = c("drop", "constant"), ...)
-               standardGeneric("runwtsum"))
-
-setMethod("runwtsum", "Rle",
-          function(x, k, wt, endrule = c("drop", "constant"), na.rm = FALSE)
-          {
-              endrule <- match.arg(endrule)
-              n <- length(x)
-              k <- normargRunK(k = k, n = n, endrule = endrule)
-              ans <-
-                .Call2("Rle_runwtsum", x, as.integer(k), as.numeric(wt),
-                      as.logical(na.rm), PACKAGE="S4Vectors")
-              if (endrule == "constant") {
-                  j <- (k + 1L) %/% 2L
-                  runLength(ans)[1L] <- runLength(ans)[1L] + (j - 1L)
-                  runLength(ans)[nrun(ans)] <-
-                    runLength(ans)[nrun(ans)] + (j - 1L)
-              }
-              ans
-          })
-
-setGeneric("runq", signature="x",
-           function(x, k, i, endrule = c("drop", "constant"), ...)
-               standardGeneric("runq"))
-
-setMethod("runq", "Rle",
-          function(x, k, i, endrule = c("drop", "constant"), na.rm = FALSE)
-          {
-              endrule <- match.arg(endrule)
-              n <- length(x)
-              k <- normargRunK(k = k, n = n, endrule = endrule)
-              ans <-
-                .Call2("Rle_runq", x, as.integer(k), as.integer(i), 
-                      as.logical(na.rm), PACKAGE="S4Vectors")
-              if (endrule == "constant") {
-                  j <- (k + 1L) %/% 2L
-                  runLength(ans)[1L] <- runLength(ans)[1L] + (j - 1L)
-                  runLength(ans)[nrun(ans)] <-
-                    runLength(ans)[nrun(ans)] + (j - 1L)
-              }
-              ans
-          })
 
 ### - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ### Other character data methods
@@ -519,94 +406,6 @@ setMethod("nchar", "Rle",
         new_Rle(nchar(runValue(x), type=type, allowNA=allowNA, keepNA=keepNA),
                 runLength(x))
 )
-
-setMethod("substr", "Rle",
-          function(x, start, stop)
-          {
-              if (is.factor(runValue(x))) {
-                  levels(x) <- substr(levels(x), start = start, stop = stop)
-              } else {
-                  runValue(x) <- substr(runValue(x), start = start, stop = stop)
-              }
-              x
-          })
-setMethod("substring", "Rle",
-          function(text, first, last = 1000000L)
-          {
-              if (is.factor(runValue(text))) {
-                  levels(text) <-
-                    substring(levels(text), first = first, last = last)
-              } else {
-                  runValue(text) <-
-                    substring(runValue(text), first = first, last = last)
-              }
-              text
-          })
-
-setMethod("chartr", c(old = "ANY", new = "ANY", x = "Rle"),
-          function(old, new, x)
-          {
-              if (is.factor(runValue(x))) {
-                  levels(x) <- chartr(old = old, new = new, levels(x))
-              } else {
-                  runValue(x) <- chartr(old = old, new = new, runValue(x))
-              }
-              x
-          })
-setMethod("tolower", "Rle",
-          function(x) {
-              if (is.factor(runValue(x))) {
-                  levels(x) <- tolower(levels(x))
-              } else {
-                  runValue(x) <- tolower(runValue(x))
-              }
-              x
-          })
-setMethod("toupper", "Rle",
-          function(x)
-          {
-              if (is.factor(runValue(x))) {
-                  levels(x) <- toupper(levels(x))
-              } else {
-                  runValue(x) <- toupper(runValue(x))
-              }
-              x
-          })
-
-setMethod("sub", signature = c(pattern = "ANY", replacement = "ANY", x = "Rle"),
-          function(pattern, replacement, x, ignore.case = FALSE,
-                   perl = FALSE, fixed = FALSE, useBytes = FALSE)
-          {
-              if (is.factor(runValue(x))) {
-                  levels(x) <-
-                    sub(pattern = pattern, replacement = replacement,
-                        x = levels(x), ignore.case = ignore.case,
-                        perl = perl, fixed = fixed, useBytes = useBytes)
-              } else {
-                  runValue(x) <-
-                    sub(pattern = pattern, replacement = replacement,
-                        x = runValue(x), ignore.case = ignore.case,
-                        perl = perl, fixed = fixed, useBytes = useBytes)
-              }
-              x
-          })
-setMethod("gsub", signature = c(pattern = "ANY", replacement = "ANY", x = "Rle"),
-          function(pattern, replacement, x, ignore.case = FALSE,
-                   perl = FALSE, fixed = FALSE, useBytes = FALSE)
-          {
-              if (is.factor(runValue(x))) {
-                  levels(x) <-
-                    gsub(pattern = pattern, replacement = replacement,
-                         x = levels(x), ignore.case = ignore.case,
-                         perl = perl, fixed = fixed, useBytes = useBytes)
-              } else {
-                  runValue(x) <-
-                    gsub(pattern = pattern, replacement = replacement,
-                         x = runValue(x), ignore.case = ignore.case,
-                         perl = perl, fixed = fixed, useBytes = useBytes)
-              }
-              x
-          })
 
 .pasteTwoRles <- function(e1, e2, sep = " ", collapse = NULL)
 {
@@ -663,12 +462,96 @@ setMethod("paste", "Rle",
               ans
           })
 
-setMethod("grepl", c("ANY", "Rle"),
-          function(pattern, x, ignore.case = FALSE, perl = FALSE,
-                   fixed = FALSE, useBytes = FALSE) {
-              v <- grepl(pattern, runValue(x), ignore.case, perl, fixed,
-                         useBytes)
-              Rle(v, runLength(x))
+setMethod("substr", "Rle",
+          function(x, start, stop)
+          {
+              if (is.factor(runValue(x))) {
+                  levels(x) <- substr(levels(x), start = start, stop = stop)
+              } else {
+                  runValue(x) <- substr(runValue(x), start = start, stop = stop)
+              }
+              x
+          })
+
+setMethod("substring", "Rle",
+          function(text, first, last = 1000000L)
+          {
+              if (is.factor(runValue(text))) {
+                  levels(text) <-
+                    substring(levels(text), first = first, last = last)
+              } else {
+                  runValue(text) <-
+                    substring(runValue(text), first = first, last = last)
+              }
+              text
+          })
+
+setMethod("tolower", "Rle",
+          function(x) {
+              if (is.factor(runValue(x))) {
+                  levels(x) <- tolower(levels(x))
+              } else {
+                  runValue(x) <- tolower(runValue(x))
+              }
+              x
+          })
+
+setMethod("toupper", "Rle",
+          function(x)
+          {
+              if (is.factor(runValue(x))) {
+                  levels(x) <- toupper(levels(x))
+              } else {
+                  runValue(x) <- toupper(runValue(x))
+              }
+              x
+          })
+
+setMethod("chartr", c(old = "ANY", new = "ANY", x = "Rle"),
+          function(old, new, x)
+          {
+              if (is.factor(runValue(x))) {
+                  levels(x) <- chartr(old = old, new = new, levels(x))
+              } else {
+                  runValue(x) <- chartr(old = old, new = new, runValue(x))
+              }
+              x
+          })
+
+setMethod("sub", signature = c(pattern = "ANY", replacement = "ANY", x = "Rle"),
+          function(pattern, replacement, x, ignore.case = FALSE,
+                   perl = FALSE, fixed = FALSE, useBytes = FALSE)
+          {
+              if (is.factor(runValue(x))) {
+                  levels(x) <-
+                    sub(pattern = pattern, replacement = replacement,
+                        x = levels(x), ignore.case = ignore.case,
+                        perl = perl, fixed = fixed, useBytes = useBytes)
+              } else {
+                  runValue(x) <-
+                    sub(pattern = pattern, replacement = replacement,
+                        x = runValue(x), ignore.case = ignore.case,
+                        perl = perl, fixed = fixed, useBytes = useBytes)
+              }
+              x
+          })
+
+setMethod("gsub", signature = c(pattern = "ANY", replacement = "ANY", x = "Rle"),
+          function(pattern, replacement, x, ignore.case = FALSE,
+                   perl = FALSE, fixed = FALSE, useBytes = FALSE)
+          {
+              if (is.factor(runValue(x))) {
+                  levels(x) <-
+                    gsub(pattern = pattern, replacement = replacement,
+                         x = levels(x), ignore.case = ignore.case,
+                         perl = perl, fixed = fixed, useBytes = useBytes)
+              } else {
+                  runValue(x) <-
+                    gsub(pattern = pattern, replacement = replacement,
+                         x = runValue(x), ignore.case = ignore.case,
+                         perl = perl, fixed = fixed, useBytes = useBytes)
+              }
+              x
           })
 
 setMethod("grep", c("ANY", "Rle"),
@@ -682,6 +565,15 @@ setMethod("grep", c("ANY", "Rle"),
                   Rle(callNextMethod())
               }
           })
+
+setMethod("grepl", c("ANY", "Rle"),
+          function(pattern, x, ignore.case = FALSE, perl = FALSE,
+                   fixed = FALSE, useBytes = FALSE) {
+              v <- grepl(pattern, runValue(x), ignore.case, perl, fixed,
+                         useBytes)
+              Rle(v, runLength(x))
+          })
+
 
 ### - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ### Other factor data methods

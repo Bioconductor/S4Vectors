@@ -5,40 +5,39 @@
 \alias{runsum}
 \alias{runsum,Rle-method}
 
-\alias{runmean}
-\alias{runmean,Rle-method}
-
-\alias{smoothEnds,Rle-method}
-\alias{runmed,Rle-method}
-
 \alias{runwtsum}
 \alias{runwtsum,Rle-method}
 
 \alias{runq}
 \alias{runq,Rle-method}
 
+\alias{runmean}
+\alias{runmean,Rle-method}
+
+\alias{smoothEnds,Rle-method}
+\alias{runmed,Rle-method}
 
 \title{Fixed-width running window summaries}
 
 \description{
-  The \code{runsum}, \code{runmean}, \code{runmed}, \code{runwtsum},
-  \code{runq} functions calculate the sum, mean, median, weighted sum,
-  and order statistic for fixed width running windows.
+  The \code{runsum}, \code{runwtsum}, \code{runq}, \code{runmean},
+  \code{runmed} functions calculate the sum, weighted sum, order statistic,
+  mean, and median for fixed width running windows.
 }
 
 \usage{
 runsum(x, k, endrule = c("drop", "constant"), ...)
 
-runmean(x, k, endrule = c("drop", "constant"), ...)
+runwtsum(x, k, wt, endrule = c("drop", "constant"), ...)
 
-\S4method{smoothEnds}{Rle}(y, k = 3)
+runq(x, k, i, endrule = c("drop", "constant"), ...)
+
+runmean(x, k, endrule = c("drop", "constant"), ...)
 
 \S4method{runmed}{Rle}(x, k, endrule = c("median", "keep", "drop", "constant"), 
        algorithm = NULL, print.level = 0)
 
-runwtsum(x, k, wt, endrule = c("drop", "constant"), ...)
-
-runq(x, k, i, endrule = c("drop", "constant"), ...)
+\S4method{smoothEnds}{Rle}(y, k = 3)
 }
 
 \arguments{
@@ -46,8 +45,11 @@ runq(x, k, i, endrule = c("drop", "constant"), ...)
     The data object.
   }
   \item{k}{
-    An integer indicating the fixed width of the running window. Must be
-    odd when \code{endrule != "drop"}.
+    For the \code{run*()} functions: An integer indicating the fixed width
+    of the running window. Must be odd when \code{endrule != "drop"}.
+
+    For \code{smoothEnds()}: An integer indicating the width of largest
+    median window; must be odd.
   }
   \item{endrule}{
     A character string indicating how the values at the beginning
@@ -80,13 +82,17 @@ runq(x, k, i, endrule = c("drop", "constant"), ...)
 }
 
 \details{
-  The \code{runsum}, \code{runmean}, \code{runmed}, \code{runwtsum},
-  and \code{runq} functions provide efficient methods for calculating
+  The \code{runsum}, \code{runwtsum}, \code{runq}, \code{runmean}, and
+  \code{runmed} functions provide efficient methods for calculating
   the specified numeric summary by performing the looping in compiled code.
+
+  The \code{smoothEnds} function smoothes end points of an Rle \code{y}
+  using subsequently smaller medians and Tukey's end point rule at the
+  very end.
 }
 
 \value{
-  An object of the same class as \code{x}.
+  An object of the same class as \code{x} or \code{y}.
 }
 
 \author{P. Aboyoun and V. Obenchain}
@@ -99,17 +105,17 @@ runq(x, k, i, endrule = c("drop", "constant"), ...)
   x <- Rle(1:10, 1:10)
   runsum(x, k = 3)
   runsum(x, k = 3, endrule = "constant")
-  runmean(x, k = 3)
   runwtsum(x, k = 3, wt = c(0.25, 0.5, 0.25))
   runq(x, k = 5, i = 3, endrule = "constant")
+  runmean(x, k = 3)
 
   ## Missing and non-finite values
   x <- Rle(c(1, 2, NA, 0, 3, Inf, 4, NaN))
   runsum(x, k = 2)
   runsum(x, k = 2, na.rm = TRUE)
-  runmean(x, k = 2, na.rm = TRUE)
   runwtsum(x, k = 2, wt =  c(0.25, 0.5), na.rm = TRUE)
   runq(x, k = 2, i = 2, na.rm = TRUE) ## max value in window
+  runmean(x, k = 2, na.rm = TRUE)
 
   ## The .naive_runsum() function demonstrates the semantics of 
   ## runsum(). This test ensures the behavior is consistent with
@@ -127,12 +133,12 @@ runq(x, k, i, endrule = c("drop", "constant"), ...)
   current <- as.vector(runsum(x, 3, na.rm = TRUE))
   stopifnot(target1 == current)
 
-  ## runmean() and runwtsum() :
+  ## runwtsum() and runmean() :
   x <- Rle(c(2, 1, NA, 0, 1, -Inf))
-  runmean(x, k = 3)
-  runmean(x, k = 3, na.rm = TRUE)
   runwtsum(x, k = 3, wt = c(0.25, 0.50, 0.25))
   runwtsum(x, k = 3, wt = c(0.25, 0.50, 0.25), na.rm = TRUE)
+  runmean(x, k = 3)
+  runmean(x, k = 3, na.rm = TRUE)
 
   ## runq() :
   runq(x, k = 3, i = 1, na.rm = TRUE) ## smallest value in window

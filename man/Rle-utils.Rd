@@ -5,6 +5,7 @@
 \alias{Ops,Rle,Rle-method}
 \alias{Ops,Rle,vector-method}
 \alias{Ops,vector,Rle-method}
+\alias{!,Rle-method}
 \alias{Math,Rle-method}
 \alias{Math2,Rle-method}
 \alias{Summary,Rle-method}
@@ -13,16 +14,15 @@
 \alias{summary.Rle}
 \alias{summary,Rle-method}
 
-\alias{!,Rle-method}
 \alias{which,Rle-method}
+\alias{which.max,Rle-method}
 
+\alias{diff.Rle}
+\alias{diff,Rle-method}
 \alias{pmax,Rle-method}
 \alias{pmin,Rle-method}
 \alias{pmax.int,Rle-method}
 \alias{pmin.int,Rle-method}
-\alias{which.max,Rle-method}
-\alias{diff.Rle}
-\alias{diff,Rle-method}
 \alias{mean.Rle}
 \alias{mean,Rle-method}
 \alias{var,Rle,missing-method}
@@ -33,27 +33,24 @@
 \alias{median.Rle}
 \alias{median,Rle-method}
 \alias{quantile.Rle}
-\alias{quantile,Rle-method}
-\alias{mad.Rle}
 \alias{mad,Rle-method}
 \alias{IQR,Rle-method}
 
 \alias{nchar,Rle-method}
-\alias{grep,ANY,Rle-method}
-\alias{grepl,ANY,Rle-method}
+\alias{paste,Rle-method}
 \alias{substr,Rle-method}
 \alias{substring,Rle-method}
-\alias{chartr,ANY,ANY,Rle-method}
 \alias{tolower,Rle-method}
 \alias{toupper,Rle-method}
+\alias{chartr,ANY,ANY,Rle-method}
 \alias{sub,ANY,ANY,Rle-method}
 \alias{gsub,ANY,ANY,Rle-method}
-\alias{paste,Rle-method}
+\alias{grep,ANY,Rle-method}
+\alias{grepl,ANY,Rle-method}
 
 \alias{levels.Rle}
 \alias{levels,Rle-method}
 \alias{levels<-,Rle-method}
-
 \alias{droplevels.Rle}
 \alias{droplevels,Rle-method}
 
@@ -93,7 +90,7 @@
   In the code snippets below, \code{x} is an Rle object:
 
   \describe{
-    \item{\code{summary(object, ..., digits = max(3, getOption("digits") - 3))}:}{
+    \item{\code{summary(object, ..., digits=max(3, getOption("digits")-3))}:}{
       Summarizes the Rle object using an atomic vector convention. The
       \code{digits} argument is used for number formatting with
       \code{signif()}.
@@ -101,17 +98,17 @@
   }
 }
 
-\section{Logical Data Methods}{
+\section{\code{which()} and \code{which.max()}}{
   In the code snippets below, \code{x} is an Rle object:
 
   \describe{
-    \item{\code{!x}:}{
-       Returns logical negation (NOT) of \code{x}.
-    }
     \item{\code{which(x)}:}{
        Returns an integer vector representing the \code{TRUE} indices of
        \code{x}.
      }
+    \item{\code{which.max(x)}:}{ Returns the index of the first element matching
+      the maximum value of \code{x}.
+    }
   }
 }
 
@@ -119,7 +116,7 @@
   In the code snippets below, \code{x} is an Rle object:
 
   \describe{
-    \item{\code{diff(x, lag = 1, differences = 1}:}{
+    \item{\code{diff(x, lag=1, differences=1}:}{
       Returns suitably lagged and iterated differences of \code{x}.
       \describe{
          \item{\code{lag}}{An integer indicating which lag to use.}
@@ -127,26 +124,23 @@
            difference.}
       }
     }
-    \item{\code{pmax(..., na.rm = FALSE)}, \code{pmax.int(..., na.rm = FALSE)}:}{
+    \item{\code{pmax(..., na.rm=FALSE)}, \code{pmax.int(..., na.rm=FALSE)}:}{
        Parallel maxima of the Rle input values. Removes \code{NA}s when
-       \code{na.rm = TRUE}.
+       \code{na.rm=TRUE}.
     }
-    \item{\code{pmin(..., na.rm = FALSE)}, \code{pmin.int(..., na.rm = FALSE)}:}{
+    \item{\code{pmin(..., na.rm=FALSE)}, \code{pmin.int(..., na.rm=FALSE)}:}{
        Parallel minima of the Rle input values. Removes \code{NA}s when
-       \code{na.rm = TRUE}.
+       \code{na.rm=TRUE}.
     }
-    \item{\code{which.max(x)}:}{ Returns the index of the first element matching
-      the maximum value of \code{x}.
-    }
-    \item{\code{mean(x, na.rm = FALSE)}:}{
+    \item{\code{mean(x, na.rm=FALSE)}:}{
       Calculates the mean of \code{x}. Removes \code{NA}s when
-      \code{na.rm = TRUE}.
+      \code{na.rm=TRUE}.
     }
-    \item{\code{var(x, y = NULL, na.rm = FALSE)}:}{
+    \item{\code{var(x, y=NULL, na.rm=FALSE)}:}{
       Calculates the variance of \code{x} or covariance of \code{x} and \code{y}
-      if both are supplied. Removes \code{NA}s when \code{na.rm = TRUE}.
+      if both are supplied. Removes \code{NA}s when \code{na.rm=TRUE}.
     }
-    \item{\code{cov(x, y, use = "everything")}, \code{cor(x, y, use = "everything")}:}{
+    \item{\code{cov(x, y, use="everything")}, \code{cor(x, y, use="everything")}:}{
       Calculates the covariance and correlation respectively of Rle objects
       \code{x} and \code{y}.
       The \code{use} argument is an optional character string giving a method for
@@ -155,15 +149,15 @@
       \code{"all.obs"}, \code{"complete.obs"}, \code{"na.or.complete"}, or
       \code{"pairwise.complete.obs"}.
     }
-    \item{\code{sd(x, na.rm = FALSE)}:}{
+    \item{\code{sd(x, na.rm=FALSE)}:}{
       Calculates the standard deviation of \code{x}. Removes \code{NA}s
-      when \code{na.rm = TRUE}.
+      when \code{na.rm=TRUE}.
     }
-    \item{\code{median(x, na.rm = FALSE)}:}{
+    \item{\code{median(x, na.rm=FALSE)}:}{
       Calculates the median of \code{x}. Removes \code{NA}s when
-      \code{na.rm = TRUE}.
+      \code{na.rm=TRUE}.
     }
-    \item{\code{quantile(x, probs = seq(0, 1, 0.25), na.rm = FALSE, names = TRUE, type = 7, ...)}:}{
+    \item{\code{quantile(x, probs=seq(0, 1, 0.25), na.rm=FALSE, names=TRUE, type=7, ...)}:}{
       Calculates the specified quantiles of \code{x}.
       \describe{
         \item{\code{probs}}{A numeric vector of probabilities with values in
@@ -177,7 +171,7 @@
         \item{\dots}{Further arguments passed to or from other methods.}
       }
     }
-    \item{\code{mad(x, center = median(x), constant = 1.4826, na.rm = FALSE, low = FALSE, high = FALSE)}:}{
+    \item{\code{mad(x, center=median(x), constant=1.4826, na.rm=FALSE, low=FALSE, high=FALSE)}:}{
       Calculates the median absolute deviation of \code{x}.
       \describe{
         \item{\code{center}}{The center to calculate the deviation from.}
@@ -188,19 +182,11 @@
         \item{\code{high}}{If \code{TRUE}, compute the 'hi-median'.}
       }
     }
-    \item{\code{IQR(x, na.rm = FALSE)}:}{
+    \item{\code{IQR(x, na.rm=FALSE)}:}{
       Calculates the interquartile range of \code{x}.
       \describe{
         \item{\code{na.rm}}{If \code{TRUE}, removes \code{NA}s from \code{x}
           before the IQR is computed.}
-      }
-    }
-    \item{\code{smoothEnds(y, k = 3)}:}{
-      Smooth end points of an Rle \code{y} using subsequently smaller
-      medians and Tukey's end point rule at the very end.
-      \describe{
-        \item{\code{k}}{An integer indicating the width of largest median
-          window; must be odd.}
       }
     }
   }
@@ -210,7 +196,7 @@
   In the code snippets below, \code{x} is an Rle object:
 
   \describe{
-    \item{\code{nchar(x, type = "chars", allowNA = FALSE)}:}{
+    \item{\code{nchar(x, type="chars", allowNA=FALSE)}:}{
       Returns an integer Rle representing the number of characters in the
       corresponding values of \code{x}.
       \describe{
@@ -219,22 +205,22 @@
            strings rather than throwing an error?}
       }
     }
-    \item{\code{grep(pattern, x, ignore.case = FALSE, perl = FALSE,
-                value = FALSE, fixed = FALSE, useBytes = FALSE,
-                invert = FALSE)}:}{
-      Behaves like \code{base::grep()} on the decoded values of \code{x}.
-      Returns matching indices by default, or matching values when
-      \code{value = TRUE}.
+    \item{\code{paste(..., sep=" ", collapse=NULL)}:}{
+      Returns a character or factor Rle containing a concatenation of
+      the values in \code{...}.
     }
-    \item{\code{grepl(pattern, x, ignore.case = FALSE, perl = FALSE,
-                 fixed = FALSE, useBytes = FALSE, invert = FALSE)}:}{
-      Behaves like \code{base::grepl()} on the decoded values of \code{x}
-      and returns a logical vector parallel to \code{x}.
-    }
-    \item{\code{substr(x, start, stop)}, \code{substring(text, first, last = 1000000L)}:}{
+    \item{\code{substr(x, start, stop)}, \code{substring(text, first, last=1000000L)}:}{
       Returns a character or factor Rle containing the specified substrings
       beginning at \code{start}/\code{first} and ending at
       \code{stop}/\code{last}.
+    }
+    \item{\code{tolower(x)}:}{
+      Returns a character or factor Rle containing a lower case version of
+      \code{x}.
+    }
+    \item{\code{toupper(x)}:}{
+      Returns a character or factor Rle containing an upper case version of
+      \code{x}.
     }
     \item{\code{chartr(old, new, x)}:}{
       Returns a character or factor Rle containing a translated version of
@@ -245,29 +231,29 @@
          \item{\code{new}}{A character string specifying the translations.}
       }
     }
-    \item{\code{tolower(x)}:}{
-      Returns a character or factor Rle containing a lower case version of
-      \code{x}.
-    }
-    \item{\code{toupper(x)}:}{
-      Returns a character or factor Rle containing an upper case version of
-      \code{x}.
-    }
-    \item{\code{sub(pattern, replacement, x, ignore.case = FALSE,
-                perl = FALSE, fixed = FALSE, useBytes = FALSE)}:}{
+    \item{\code{sub(pattern, replacement, x, ignore.case=FALSE,
+                perl=FALSE, fixed=FALSE, useBytes=FALSE)}:}{
       Returns a character or factor Rle containing replacements based on
       matches determined by regular expression matching. See \code{\link{sub}}
       for a description of the arguments.
     }
-    \item{\code{gsub(pattern, replacement, x, ignore.case = FALSE,
-                 perl = FALSE, fixed = FALSE, useBytes = FALSE)}:}{
+    \item{\code{gsub(pattern, replacement, x, ignore.case=FALSE,
+                 perl=FALSE, fixed=FALSE, useBytes=FALSE)}:}{
       Returns a character or factor Rle containing replacements based on
       matches determined by regular expression matching. See \code{\link{gsub}}
       for a description of the arguments.
     }
-    \item{\code{paste(..., sep = " ", collapse = NULL)}:}{
-      Returns a character or factor Rle containing a concatenation of
-      the values in \code{...}.
+    \item{\code{grep(pattern, x, ignore.case=FALSE, perl=FALSE,
+                value=FALSE, fixed=FALSE, useBytes=FALSE,
+                invert=FALSE)}:}{
+      Behaves like \code{base::grep()} on the decoded values of \code{x}.
+      Returns matching indices by default, or matching values when
+      \code{value=TRUE}.
+    }
+    \item{\code{grepl(pattern, x, ignore.case=FALSE, perl=FALSE,
+                 fixed=FALSE, useBytes=FALSE, invert=FALSE)}:}{
+      Behaves like \code{base::grepl()} on the decoded values of \code{x}
+      and returns a logical vector parallel to \code{x}.
     }
   }
 }

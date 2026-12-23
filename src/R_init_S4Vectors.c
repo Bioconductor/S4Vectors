@@ -91,7 +91,7 @@ static const R_CallMethodDef callMethods[] = {
 	CALLMETHOD_DEF(Rle_getStartEndRunAndOffset, 3),
 	CALLMETHOD_DEF(Rle_window_aslist, 5),
 
-/* Rle_utils.c */
+/* Rle_runstat.c */
 	CALLMETHOD_DEF(Rle_runsum, 3),
 	CALLMETHOD_DEF(Rle_runwtsum, 4),
 	CALLMETHOD_DEF(Rle_runq, 4),
