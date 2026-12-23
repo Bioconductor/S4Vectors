@@ -31,7 +31,7 @@ setMethod("runsum", "Rle",
     function(x, k, endrule=c("drop", "constant"), na.rm=FALSE)
     {
         endrule <- match.arg(endrule)
-        .runstat_Rle("Rle_runsum", x, k, endrule=endrule, na.rm=na.rm)
+        .runstat_Rle("C_Rle_runsum", x, k, endrule=endrule, na.rm=na.rm)
     }
 )
 
@@ -44,7 +44,7 @@ setMethod("runwtsum", "Rle",
     {
         wt <- as.numeric(wt)
         endrule <- match.arg(endrule)
-        .runstat_Rle("Rle_runwtsum", x, k, wt, endrule=endrule, na.rm=na.rm)
+        .runstat_Rle("C_Rle_runwtsum", x, k, wt, endrule=endrule, na.rm=na.rm)
     }
 )
 
@@ -62,7 +62,7 @@ setMethod("runq", "Rle",
     {
         i <- as.integer(i)
         endrule <- match.arg(endrule)
-        .runstat_Rle("Rle_runq", x, k, i, endrule=endrule, na.rm=na.rm)
+        .runstat_Rle("C_Rle_runq", x, k, i, endrule=endrule, na.rm=na.rm)
     }
 )
 
