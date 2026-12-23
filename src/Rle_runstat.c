@@ -20,8 +20,13 @@ else
     return (a*p + q/2)/q;
 }
 
-static R_xlen_t compute_nrun_out(int nrun_in,
-	const void *lengths_in, int lengths_in_is_L, int k)
+
+/****************************************************************************
+ * C_Rle_runsum()
+ */
+
+static R_xlen_t compute_nrun_out(int nrun_in, const void *lengths_in,
+	int lengths_in_is_L, int k)
 {
 	R_xlen_t nrun_out, i;
 	long long int len_in;
@@ -149,27 +154,26 @@ static void compute_runsum_numeric_runs(R_xlen_t nrun_in,
 	return;
 }
 
-/*
- * --- .Call ENTRY POINT ---
- */
-
-SEXP Rle_runsum(SEXP x, SEXP k, SEXP na_rm)
+/* --- .Call ENTRY POINT --- */
+SEXP C_Rle_runsum(SEXP x, SEXP k, SEXP na_rm)
 {
-	int k0, narm, lengths_in_is_L;
-	SEXP x_lengths, x_values;
-	R_xlen_t nrun_in, nrun_out;
-	const void *lengths_in;
-	void *lengths_out, *values_out;
+	if (!IS_INTEGER(k) || LENGTH(k) != 1)
+		error("'k' must be a single integer");
+	int k0 = INTEGER(k)[0];
+	if (k0 == NA_INTEGER || k0 <= 0)
+		error("'k' must be positive");
 
-	if (!IS_INTEGER(k) || LENGTH(k) != 1 ||
-	    (k0 = INTEGER(k)[0]) == NA_INTEGER || k0 <= 0)
-		error("'k' must be a positive integer");
-	if (!IS_LOGICAL(na_rm) || LENGTH(na_rm) != 1 ||
-	    (narm = LOGICAL(na_rm)[0]) == NA_LOGICAL)
+	if (!IS_LOGICAL(na_rm) || LENGTH(na_rm) != 1)
+		error("'na_rm' must be TRUE or FALSE");
+	int narm = LOGICAL(na_rm)[0];
+	if (narm == NA_LOGICAL)
 		error("'na_rm' must be TRUE or FALSE");
 
-	x_lengths = GET_SLOT(x, install("lengths"));
+	SEXP x_lengths = GET_SLOT(x, install("lengths"));
 
+	R_xlen_t nrun_in;
+	const void *lengths_in;
+	int lengths_in_is_L;
 	if (IS_INTEGER(x_lengths)) {
 		nrun_in = XLENGTH(x_lengths);
 		lengths_in = INTEGER(x_lengths);
@@ -179,7 +183,9 @@ SEXP Rle_runsum(SEXP x, SEXP k, SEXP na_rm)
 		lengths_in = _get_LLint_dataptr(x_lengths);
 		lengths_in_is_L = 1;
 	}
-	nrun_out = compute_nrun_out(nrun_in, lengths_in, lengths_in_is_L, k0);
+	R_xlen_t nrun_out = compute_nrun_out(nrun_in, lengths_in,
+					     lengths_in_is_L, k0);
+	void *lengths_out;
 	if (lengths_in_is_L) {
 		lengths_out = (long long int *)
 				R_alloc(nrun_out, sizeof(long long int));
@@ -187,8 +193,9 @@ SEXP Rle_runsum(SEXP x, SEXP k, SEXP na_rm)
 		lengths_out = (int *) R_alloc(nrun_out, sizeof(int));
 	}
 
-	x_values = GET_SLOT(x, install("values"));
+	SEXP x_values = GET_SLOT(x, install("values"));
 
+	void *values_out;
 	if (IS_INTEGER(x_values)) {
 		values_out = (int *) R_alloc(nrun_out, sizeof(int));
 		_reset_ovflow_flag();
@@ -220,7 +227,14 @@ SEXP Rle_runsum(SEXP x, SEXP k, SEXP na_rm)
 	return R_NilValue;
 }
 
-SEXP Rle_integer_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
+
+/****************************************************************************
+ * C_Rle_runwtsum()
+ *
+ * TODO: Refactor this mess (model new code after C_Rle_runsum() above).
+ */
+
+static SEXP Rle_integer_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
 {
 	int i, j, nrun, window_len, buf_len, ans_len;
 	int start_offset, curr_offset;
@@ -234,12 +248,12 @@ SEXP Rle_integer_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
 	SEXP orig_values, na_index;
 	const int narm = LOGICAL(na_rm)[0];
 	
-	if (!IS_INTEGER(k) || LENGTH(k) != 1 
-	                   || INTEGER(k)[0] == NA_INTEGER 
+	if (!IS_INTEGER(k) || LENGTH(k) != 1
+	                   || INTEGER(k)[0] == NA_INTEGER
 	                   || INTEGER(k)[0] <= 0)
 		error("'k' must be a positive integer");
 
-	/* Set NA values to 0 
+	/* Set NA values to 0
 	 * Create NA index : 1 = NA; 0 = not NA
 	 */
 	orig_values = GET_SLOT(x, install("values"));
@@ -259,7 +273,7 @@ SEXP Rle_integer_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
 	lengths = GET_SLOT(x, install("lengths"));
 	nrun = LENGTH(lengths);
 	window_len = INTEGER(k)[0];
- 
+
 	if (!IS_NUMERIC(wt) || LENGTH(wt) != window_len)
 		error("'wt' must be a numeric vector of length 'k'");
 
@@ -298,7 +312,7 @@ SEXP Rle_integer_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
 				stat += (*wt_elt) * (*curr_value);
 				stat_na += *curr_value_na;
 				curr_offset--;
-				if (curr_offset == 0) {
+				if (curr_offset == 0 && j < window_len - 1) {
 					curr_value++;
 					curr_value_na++;
 					curr_length++;
@@ -317,7 +331,7 @@ SEXP Rle_integer_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
 						buf_lengths_elt++;
 					}
 				} else {
-					if ((stat_na != 0) && 
+					if ((stat_na != 0) &&
 					    (*buf_values_elt != NA_REAL)) {
 						ans_len++;
 						buf_values_elt++;
@@ -341,7 +355,7 @@ SEXP Rle_integer_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
 			}
 
 			/* move pointers if end of run */
-			if (start_offset == 0) {
+			if (start_offset == 0 && i < buf_len - 1) {
 				values_elt++;
 				values_elt_na++;
 				lengths_elt++;
@@ -353,7 +367,7 @@ SEXP Rle_integer_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
 	return _construct_numeric_Rle(ans_len, buf_values, buf_lengths, 0);
 }
 
-SEXP Rle_real_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
+static SEXP Rle_real_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
 {
 	int i, j, nrun, window_len, buf_len, ans_len;
 	int start_offset, curr_offset;
@@ -365,8 +379,8 @@ SEXP Rle_real_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
 	SEXP orig_values;
 	const int narm = LOGICAL(na_rm)[0];
 
-	if (!IS_INTEGER(k) || LENGTH(k) != 1 
-	                   || INTEGER(k)[0] == NA_INTEGER 
+	if (!IS_INTEGER(k) || LENGTH(k) != 1
+	                   || INTEGER(k)[0] == NA_INTEGER
 	                   || INTEGER(k)[0] <= 0)
 		error("'k' must be a positive integer");
 
@@ -422,7 +436,7 @@ SEXP Rle_real_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
 			     j++, wt_elt++) {
 				stat += (*wt_elt) * (*curr_value);
 				curr_offset--;
-				if (curr_offset == 0) {
+				if (curr_offset == 0 && j < window_len - 1) {
 					curr_value++;
 					curr_length++;
 					curr_offset = *curr_length;
@@ -432,17 +446,17 @@ SEXP Rle_real_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
 			if (ans_len == 0) {
 				ans_len = 1;
 			} else if (!R_FINITE(stat) && !R_FINITE(*buf_values_elt)) {
-				if ((R_IsNA(stat) && !R_IsNA(*buf_values_elt)) 
-                                    || (!R_IsNA(stat) && R_IsNA(*buf_values_elt)) 
-				    || (R_IsNaN(stat) && !R_IsNaN(*buf_values_elt)) 
-				    || (!R_IsNaN(stat) && R_IsNaN(*buf_values_elt)) 
-				    || ((stat == R_PosInf) && 
-						(*buf_values_elt != R_PosInf)) 
-				    || ((stat != R_PosInf) && 
-						(*buf_values_elt == R_PosInf)) 
-				    || ((stat == R_NegInf) && 
-						(*buf_values_elt != R_NegInf)) 
-				    || ((stat != R_NegInf) && 
+				if ((R_IsNA(stat) && !R_IsNA(*buf_values_elt))
+                                    || (!R_IsNA(stat) && R_IsNA(*buf_values_elt))
+				    || (R_IsNaN(stat) && !R_IsNaN(*buf_values_elt))
+				    || (!R_IsNaN(stat) && R_IsNaN(*buf_values_elt))
+				    || ((stat == R_PosInf) &&
+						(*buf_values_elt != R_PosInf))
+				    || ((stat != R_PosInf) &&
+						(*buf_values_elt == R_PosInf))
+				    || ((stat == R_NegInf) &&
+						(*buf_values_elt != R_NegInf))
+				    || ((stat != R_NegInf) &&
 						(*buf_values_elt == R_NegInf))) {
 					ans_len++;
 					buf_values_elt++;
@@ -466,7 +480,7 @@ SEXP Rle_real_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
 				    start_offset--;
 			}
 			/* move pointers if end of run */
-			if (start_offset == 0) {
+			if (start_offset == 0 && i < buf_len - 1) {
 				values_elt++;
 				lengths_elt++;
 				start_offset = *lengths_elt;
@@ -479,11 +493,8 @@ SEXP Rle_real_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
 	return _construct_numeric_Rle(ans_len, buf_values, buf_lengths, 0);
 }
 
-/*
- * --- .Call ENTRY POINT ---
- */
-
-SEXP Rle_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
+/* --- .Call ENTRY POINT --- */
+SEXP C_Rle_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
 {
 	SEXP ans = R_NilValue;
 	switch(TYPEOF(GET_SLOT(x, install("values")))) {
@@ -500,7 +511,14 @@ SEXP Rle_runwtsum(SEXP x, SEXP k, SEXP wt, SEXP na_rm)
 	return ans;
 }
 
-SEXP Rle_integer_runq(SEXP x, SEXP k, SEXP which, SEXP na_rm)
+
+/****************************************************************************
+ * C_Rle_runq()
+ *
+ * TODO: Refactor this mess (model new code after C_Rle_runsum() above).
+ */
+
+static SEXP Rle_integer_runq(SEXP x, SEXP k, SEXP which, SEXP na_rm)
 {
 	int i, j, nrun, window_len, buf_len, ans_len;
 	int start_offset, curr_offset;
@@ -565,7 +583,7 @@ SEXP Rle_integer_runq(SEXP x, SEXP k, SEXP which, SEXP na_rm)
 					count_na += 1;
 				window[j] = *curr_value;
 				curr_offset--;
-				if (curr_offset == 0) {
+				if (curr_offset == 0 && j < window_len - 1) {
 					curr_value++;
 					curr_length++;
 					curr_offset = *curr_length;
@@ -610,7 +628,7 @@ SEXP Rle_integer_runq(SEXP x, SEXP k, SEXP which, SEXP na_rm)
 			        start_offset--;
 			}
 			/* move pointers if end of run */
-			if (start_offset == 0) {
+			if (start_offset == 0 && i < buf_len - 1) {
 				values_elt++;
 				lengths_elt++;
 				start_offset = *lengths_elt;
@@ -620,7 +638,7 @@ SEXP Rle_integer_runq(SEXP x, SEXP k, SEXP which, SEXP na_rm)
 	return _construct_integer_Rle(ans_len, buf_values, buf_lengths, 0);
 }
 
-SEXP Rle_real_runq(SEXP x, SEXP k, SEXP which, SEXP na_rm)
+static SEXP Rle_real_runq(SEXP x, SEXP k, SEXP which, SEXP na_rm)
 {
 	int i, j, nrun, window_len, buf_len, ans_len;
 	int start_offset, curr_offset;
@@ -687,7 +705,7 @@ SEXP Rle_real_runq(SEXP x, SEXP k, SEXP which, SEXP na_rm)
 					count_na += 1;	
 				window[j] = *curr_value;
 				curr_offset--;
-				if (curr_offset == 0) {
+				if (curr_offset == 0 && j < window_len - 1) {
 					curr_value++;
 					curr_length++;
 					curr_offset = *curr_length;
@@ -731,7 +749,7 @@ SEXP Rle_real_runq(SEXP x, SEXP k, SEXP which, SEXP na_rm)
 				start_offset--;
 			}
 			/* move pointers if end of run */
-			if (start_offset == 0) {
+			if (start_offset == 0 && i < buf_len - 1) {
 				values_elt++;
 				lengths_elt++;
 				start_offset = *lengths_elt;
@@ -742,11 +760,8 @@ SEXP Rle_real_runq(SEXP x, SEXP k, SEXP which, SEXP na_rm)
 }
 
 
-/*
- * --- .Call ENTRY POINT ---
- */
-
-SEXP Rle_runq(SEXP x, SEXP k, SEXP which, SEXP na_rm)
+/* --- .Call ENTRY POINT --- */
+SEXP C_Rle_runq(SEXP x, SEXP k, SEXP which, SEXP na_rm)
 {
 	SEXP ans = R_NilValue;
 	switch(TYPEOF(GET_SLOT(x, install("values")))) {
@@ -762,3 +777,4 @@ SEXP Rle_runq(SEXP x, SEXP k, SEXP which, SEXP na_rm)
 	UNPROTECT(1);
 	return ans;
 }
+

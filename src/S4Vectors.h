@@ -1119,22 +1119,22 @@ SEXP Rle_window_aslist(
 );
 
 
-/* Rle_utils.c */
+/* Rle_runstat.c */
 
-SEXP Rle_runsum(
+SEXP C_Rle_runsum(
 	SEXP x,
 	SEXP k,
 	SEXP na_rm
 );
 
-SEXP Rle_runwtsum(
+SEXP C_Rle_runwtsum(
 	SEXP x,
 	SEXP k,
 	SEXP wt,
 	SEXP na_rm
 );
 
-SEXP Rle_runq(
+SEXP C_Rle_runq(
 	SEXP x,
 	SEXP k,
 	SEXP which,
